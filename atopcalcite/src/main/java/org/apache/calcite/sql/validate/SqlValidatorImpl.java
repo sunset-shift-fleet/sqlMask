@@ -613,8 +613,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             SqlParserPos pos,
             Collection<SqlMoniker> hintList) {
         final SqlNode node = ns.getNode();
-        if (node instanceof SqlSelect select) {
-            lookupSelectHints(select, pos, hintList);
+        if (node instanceof SqlSelect) {
+            lookupSelectHints((SqlSelect) node, pos, hintList);
         }
     }
 
@@ -925,8 +925,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
     public SelectScope getRawSelectScope(SqlSelect select) {
         SqlValidatorScope scope = getSelectScope(select);
-        if (scope instanceof AggregatingSelectScope selectScope) {
-            scope = selectScope.getParent();
+        if (scope instanceof AggregatingSelectScope) {
+            scope = ((AggregatingSelectScope) scope).getParent();
         }
         return (SelectScope) scope;
     }
@@ -963,10 +963,13 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
     private SqlValidatorNamespace getNamespace(SqlNode node,
                                                SqlValidatorScope scope) {
-        if (node instanceof SqlIdentifier id && scope instanceof DelegatingScope delegatingScope) {
-            final DelegatingScope idScope = (DelegatingScope) delegatingScope.getParent();
+        if (node instanceof SqlIdentifier && scope instanceof DelegatingScope) {
+            final SqlIdentifier id = (SqlIdentifier) node;
+            final DelegatingScope idScope = (DelegatingScope) ((DelegatingScope) scope).getParent();
             return getNamespace(id, idScope);
-        } else if (node instanceof SqlCall call) {
+        } else if (node instanceof SqlCall) {
+            // Handle extended identifiers.
+            final SqlCall call = (SqlCall) node;
             switch (call.getOperator().getKind()) {
                 case EXTEND:
                     final SqlIdentifier id = (SqlIdentifier) call.getOperandList().get(0);
@@ -1047,10 +1050,11 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
         SqlNode newOperand;
 
         // first transform operands and invoke generic call rewrite
-        if (node instanceof SqlCall call) {
+        if (node instanceof SqlCall) {
             if (node instanceof SqlMerge) {
                 validatingSqlMerge = true;
             }
+            SqlCall call = (SqlCall) node;
             final SqlKind kind = call.getKind();
             final List<SqlNode> operands = call.getOperandList();
             for (int i = 0; i < operands.size(); i++) {
@@ -1090,7 +1094,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             if (rewriteCalls) {
                 node = call.getOperator().rewriteCall(this, call);
             }
-        } else if (node instanceof SqlNodeList list) {
+        } else if (node instanceof SqlNodeList) {
+            SqlNodeList list = (SqlNodeList) node;
             for (int i = 0, count = list.size(); i < count; i++) {
                 SqlNode operand = list.get(i);
                 newOperand =
@@ -1124,7 +1129,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             case ORDER_BY: {
                 SqlOrderBy orderBy = (SqlOrderBy) node;
                 handleOffsetFetch(orderBy.offset, orderBy.fetch);
-                if (orderBy.query instanceof SqlSelect select) {
+                if (orderBy.query instanceof SqlSelect) {
+                    SqlSelect select = (SqlSelect) orderBy.query;
 
                     // Don't clobber existing ORDER BY.  It may be needed for
                     // an order-sensitive function like RANK.
@@ -1136,8 +1142,9 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                         return select;
                     }
                 }
-                if (orderBy.query instanceof SqlWith with
+                if (orderBy.query instanceof SqlWith
                         && ((SqlWith) orderBy.query).body instanceof SqlSelect) {
+                    SqlWith with = (SqlWith) orderBy.query;
                     SqlSelect select = (SqlSelect) with.body;
 
                     // Don't clobber existing ORDER BY.  It may be needed for
@@ -1223,12 +1230,12 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
     private SqlSelect getInnerSelect(SqlNode node) {
         for (; ; ) {
-            if (node instanceof SqlSelect select) {
-                return select;
-            } else if (node instanceof SqlOrderBy by) {
-                node = by.query;
-            } else if (node instanceof SqlWith with) {
-                node = with.body;
+            if (node instanceof SqlSelect) {
+                return (SqlSelect) node;
+            } else if (node instanceof SqlOrderBy) {
+                node = ((SqlOrderBy) node).query;
+            } else if (node instanceof SqlWith) {
+                node = ((SqlWith) node).body;
             } else {
                 return null;
             }
@@ -1669,7 +1676,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                                 inferredType.getCollation());
             }
             setValidatedNodeType(node, newInferredType);
-        } else if (node instanceof SqlNodeList nodeList) {
+        } else if (node instanceof SqlNodeList) {
+            SqlNodeList nodeList = (SqlNodeList) node;
             if (inferredType.isStruct()) {
                 if (inferredType.getFieldCount() != nodeList.size()) {
                     // this can happen when we're validating an INSERT
@@ -1689,7 +1697,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                 }
                 inferUnknownTypes(type, scope, child);
             }
-        } else if (node instanceof SqlCase caseCall) {
+        } else if (node instanceof SqlCase) {
+            final SqlCase caseCall = (SqlCase) node;
 
             final RelDataType whenType =
                     caseCall.getValueOperand() == null ? booleanType : unknownType;
@@ -1709,7 +1718,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             } else {
                 setValidatedNodeType(caseCall.getElseOperand(), returnType);
             }
-        } else if (node instanceof SqlCall call) {
+        } else if (node instanceof SqlCall) {
+            final SqlCall call = (SqlCall) node;
             final SqlOperandTypeInference operandTypeInference =
                     call.getOperator().getOperandTypeInference();
             final SqlCallBinding callBinding = new SqlCallBinding(this, scope, call);
@@ -2693,12 +2703,14 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                 || node.getKind() == SqlKind.MULTISET_QUERY_CONSTRUCTOR
                 || node.getKind() == SqlKind.MULTISET_VALUE_CONSTRUCTOR) {
             registerQuery(parentScope, null, node, node, null, false);
-        } else if (node instanceof SqlCall call) {
+        } else if (node instanceof SqlCall) {
             validateNodeFeature(node);
+            SqlCall call = (SqlCall) node;
             for (int i = 0; i < call.operandCount(); i++) {
                 registerOperandSubQueries(parentScope, call, i);
             }
-        } else if (node instanceof SqlNodeList list) {
+        } else if (node instanceof SqlNodeList) {
+            SqlNodeList list = (SqlNodeList) node;
             for (int i = 0, count = list.size(); i < count; i++) {
                 SqlNode listNode = list.get(i);
                 if (listNode.getKind().belongsTo(SqlKind.QUERY)) {
@@ -2936,7 +2948,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
     private void checkRollUpInUsing(SqlIdentifier identifier, SqlNode leftOrRight) {
         leftOrRight = stripAs(leftOrRight);
         // if it's not a SqlIdentifier then that's fine, it'll be validated somewhere else.
-        if (leftOrRight instanceof SqlIdentifier from) {
+        if (leftOrRight instanceof SqlIdentifier) {
+            SqlIdentifier from = (SqlIdentifier) leftOrRight;
             Table table = findTable(catalogReader.getRootSchema(), Util.last(from.names),
                     catalogReader.nameMatcher().isCaseSensitive());
             String name = Util.last(identifier.names);
@@ -3126,7 +3139,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
         RelDataType fromType = unknownType;
         if (selectItems.size() == 1) {
             final SqlNode selectItem = selectItems.get(0);
-            if (selectItem instanceof SqlIdentifier id) {
+            if (selectItem instanceof SqlIdentifier) {
+                SqlIdentifier id = (SqlIdentifier) selectItem;
                 if (id.isStar() && (id.names.size() == 1)) {
                     // Special case: for INSERT ... VALUES(?,?), the SQL
                     // standard says we're supposed to propagate the target
@@ -3255,7 +3269,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             for (SqlNode child : children) {
                 checkRollUp(parent, current, child, scope, optionalClause);
             }
-        } else if (current instanceof SqlIdentifier id) {
+        } else if (current instanceof SqlIdentifier) {
+            SqlIdentifier id = (SqlIdentifier) current;
             if (!id.isStar() && isRolledUpColumn(id, scope)) {
                 if (!isAggregation(parent.getKind())
                         || !isRolledUpColumnAllowedInAgg(id, scope, (SqlCall) parent, grandParent)) {
@@ -3275,8 +3290,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
     private SqlWindow getWindowInOver(SqlNode over) {
         if (over.getKind() == SqlKind.OVER) {
             SqlNode window = ((SqlCall) over).getOperandList().get(1);
-            if (window instanceof SqlWindow sqlWindow) {
-                return sqlWindow;
+            if (window instanceof SqlWindow) {
+                return (SqlWindow) window;
             }
             // SqlIdentifier, gets validated elsewhere
             return null;
@@ -3408,7 +3423,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
      */
     private void validateModality(SqlNode query) {
         final SqlModality modality = deduceModality(query);
-        if (query instanceof SqlSelect select) {
+        if (query instanceof SqlSelect) {
+            final SqlSelect select = (SqlSelect) query;
             validateModality(select, modality, true);
         } else if (query.getKind() == SqlKind.VALUES) {
             switch (modality) {
@@ -3432,7 +3448,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
      * Return the intended modality of a SELECT or set-op.
      */
     private SqlModality deduceModality(SqlNode query) {
-        if (query instanceof SqlSelect select) {
+        if (query instanceof SqlSelect) {
+            SqlSelect select = (SqlSelect) query;
             return select.getModifierNode(SqlSelectKeyword.STREAM) != null
                     ? SqlModality.STREAM
                     : SqlModality.RELATION;
@@ -3791,12 +3808,12 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
         // monotonicity.
         final SqlValidatorScope selectScope = getSelectScope(select);
         AggregatingSelectScope aggregatingScope = null;
-        if (selectScope instanceof AggregatingSelectScope scope) {
-            aggregatingScope = scope;
+        if (selectScope instanceof AggregatingSelectScope) {
+            aggregatingScope = (AggregatingSelectScope) selectScope;
         }
         for (SqlNode groupItem : groupList) {
-            if (groupItem instanceof SqlNodeList list
-                    && list.size() == 0) {
+            if (groupItem instanceof SqlNodeList
+                    && ((SqlNodeList) groupItem).size() == 0) {
                 continue;
             }
             validateGroupItem(groupScope, aggregatingScope, groupItem);
@@ -3907,10 +3924,10 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
         for (int i = 0; i < selectItems.size(); i++) {
             SqlNode selectItem = selectItems.get(i);
-            if (selectItem instanceof SqlSelect sqlSelect) {
+            if (selectItem instanceof SqlSelect) {
                 handleScalarSubQuery(
                         select,
-                        sqlSelect,
+                        (SqlSelect) selectItem,
                         expandedSelectItems,
                         aliases,
                         fieldList);
@@ -3961,8 +3978,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
      * @param scope Scope in which expression occurs
      */
     private void validateExpr(SqlNode expr, SqlValidatorScope scope) {
-        if (expr instanceof SqlCall call) {
-            final SqlOperator op = call.getOperator();
+        if (expr instanceof SqlCall) {
+            final SqlOperator op = ((SqlCall) expr).getOperator();
             if (op.isAggregator() && op.requiresOver()) {
                 throw newValidationError(expr,
                         RESOURCE.absentOverClause());
@@ -4052,8 +4069,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             }
         }
         final Set<Integer> assignedFields = new HashSet<>();
-        final RelOptTable relOptTable = table instanceof RelOptTable rot
-                ? rot : null;
+        final RelOptTable relOptTable = table instanceof RelOptTable
+                ? ((RelOptTable) table) : null;
         for (SqlNode node : targetColumnList) {
             SqlIdentifier id = (SqlIdentifier) node;
             RelDataTypeField targetField =
@@ -4091,7 +4108,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                         false);
 
         final SqlNode source = insert.getSource();
-        if (source instanceof SqlSelect sqlSelect) {
+        if (source instanceof SqlSelect) {
+            final SqlSelect sqlSelect = (SqlSelect) source;
             validateSelect(sqlSelect, targetRowType);
         } else {
             final SqlValidatorScope scope = scopes.get(source);
@@ -4133,7 +4151,7 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             RelDataType targetRowType) {
         final ModifiableViewTable modifiableViewTable =
                 validatorTable.unwrap(ModifiableViewTable.class);
-        if (modifiableViewTable != null && source instanceof SqlCall call1) {
+        if (modifiableViewTable != null && source instanceof SqlCall) {
             final Table table = modifiableViewTable.unwrap(Table.class);
             final RelDataType tableRowType = table.getRowType(typeFactory);
             final List<RelDataTypeField> tableFields = tableRowType.getFieldList();
@@ -4155,7 +4173,7 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                     targetColumns.intersect(constrainedColumns);
 
             // Validate insert values against the view constraint.
-            final List<SqlNode> values = call1.getOperandList();
+            final List<SqlNode> values = ((SqlCall) source).getOperandList();
             for (final int colIndex : constrainedTargetColumns.asList()) {
                 final String colName = tableFields.get(colIndex).getName();
                 final RelDataTypeField targetField = tableIndexToTargetField.get(colIndex);
@@ -4337,9 +4355,9 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                 // FRG-255:  account for UPDATE rewrite; there's
                 // probably a better way to do this.
                 int iAdjusted = i;
-                if (query instanceof SqlUpdate update) {
+                if (query instanceof SqlUpdate) {
                     int nUpdateColumns =
-                            update.getTargetColumnList().size();
+                            ((SqlUpdate) query).getTargetColumnList().size();
                     assert sourceFields.size() >= nUpdateColumns;
                     iAdjusted -= sourceFields.size() - nUpdateColumns;
                 }
@@ -4372,7 +4390,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
      * @return Ordinal'th expression, never null
      */
     private SqlNode getNthExpr(SqlNode query, int ordinal, int sourceCount) {
-        if (query instanceof SqlInsert insert) {
+        if (query instanceof SqlInsert) {
+            SqlInsert insert = (SqlInsert) query;
             if (insert.getTargetColumnList() != null) {
                 return insert.getTargetColumnList().get(ordinal);
             } else {
@@ -4381,7 +4400,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                         ordinal,
                         sourceCount);
             }
-        } else if (query instanceof SqlUpdate update) {
+        } else if (query instanceof SqlUpdate) {
+            SqlUpdate update = (SqlUpdate) query;
             if (update.getTargetColumnList() != null) {
                 return update.getTargetColumnList().get(ordinal);
             } else if (update.getSourceExpressionList() != null) {
@@ -4392,7 +4412,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                         ordinal,
                         sourceCount);
             }
-        } else if (query instanceof SqlSelect select) {
+        } else if (query instanceof SqlSelect) {
+            SqlSelect select = (SqlSelect) query;
             if (select.getSelectList().size() == sourceCount) {
                 return select.getSelectList().get(ordinal);
             } else {
@@ -4673,8 +4694,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             SqlValidatorScope scope,
             boolean populateBounds) {
         SqlWindow window;
-        if (windowOrRef instanceof SqlIdentifier identifier) {
-            window = getWindowByName(identifier, scope);
+        if (windowOrRef instanceof SqlIdentifier) {
+            window = getWindowByName((SqlIdentifier) windowOrRef, scope);
         } else {
             window = (SqlWindow) windowOrRef;
         }
@@ -4787,8 +4808,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
             for (SqlNode node : orderBy) {
                 node.validate(this, scope);
                 SqlIdentifier identifier = null;
-                if (node instanceof SqlBasicCall basicCall) {
-                    identifier = (SqlIdentifier) basicCall.getOperands()[0];
+                if (node instanceof SqlBasicCall) {
+                    identifier = (SqlIdentifier) ((SqlBasicCall) node).getOperands()[0];
                 } else {
                     identifier = (SqlIdentifier) node;
                 }
@@ -4833,8 +4854,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
             SqlNode firstOrderByColumn = orderBy.getList().get(0);
             SqlIdentifier identifier;
-            if (firstOrderByColumn instanceof SqlBasicCall basicCall1) {
-                identifier = (SqlIdentifier) basicCall1.getOperands()[0];
+            if (firstOrderByColumn instanceof SqlBasicCall) {
+                identifier = (SqlIdentifier) ((SqlBasicCall) firstOrderByColumn).getOperands()[0];
             } else {
                 identifier = (SqlIdentifier) firstOrderByColumn;
             }
@@ -4874,7 +4895,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
         // validate AFTER ... SKIP TO
         final SqlNode skipTo = matchRecognize.getAfter();
-        if (skipTo instanceof SqlCall skipToCall) {
+        if (skipTo instanceof SqlCall) {
+            final SqlCall skipToCall = (SqlCall) skipTo;
             final SqlIdentifier id = skipToCall.operand(0);
             if (!scope.getPatternVars().contains(id.getSimple())) {
                 throw newValidationError(id,
@@ -5077,8 +5099,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
 
         SqlValidatorScope operandScope = scope.getOperandScope(call);
 
-        if (operator instanceof SqlFunction function
-                && function.getFunctionType()
+        if (operator instanceof SqlFunction
+                && ((SqlFunction) operator).getFunctionType()
                 == SqlFunctionCategory.MATCH_RECOGNIZE
                 && !(operandScope instanceof MatchRecognizeScope)) {
             throw newValidationError(call,
@@ -5145,13 +5167,14 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
     }
 
     private List<String> getFieldOrigin(SqlNode sqlQuery, int i) {
-        if (sqlQuery instanceof SqlSelect sqlSelect) {
+        if (sqlQuery instanceof SqlSelect) {
+            SqlSelect sqlSelect = (SqlSelect) sqlQuery;
             final SelectScope scope = getRawSelectScope(sqlSelect);
             final List<SqlNode> selectList = scope.getExpandedSelectList();
             final SqlNode selectItem = stripAs(selectList.get(i));
-            if (selectItem instanceof SqlIdentifier identifier) {
+            if (selectItem instanceof SqlIdentifier) {
                 final SqlQualified qualified =
-                        scope.fullyQualify(identifier);
+                        scope.fullyQualify((SqlIdentifier) selectItem);
                 SqlValidatorNamespace namespace = qualified.namespace;
                 final SqlValidatorTable table = namespace.getTable();
                 if (table == null) {
@@ -5169,8 +5192,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                 return origin;
             }
             return null;
-        } else if (sqlQuery instanceof SqlOrderBy by) {
-            return getFieldOrigin(by.query, i);
+        } else if (sqlQuery instanceof SqlOrderBy) {
+            return getFieldOrigin(((SqlOrderBy) sqlQuery).query, i);
         } else {
             return null;
         }
@@ -5684,8 +5707,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                             false);
             SqlNode expr = expandedSelectList.get(ordinal);
             expr = stripAs(expr);
-            if (expr instanceof SqlIdentifier identifier) {
-                expr = getScope().fullyQualify(identifier).identifier;
+            if (expr instanceof SqlIdentifier) {
+                expr = getScope().fullyQualify((SqlIdentifier) expr).identifier;
             }
 
             // Create a copy of the expression with the position of the order
@@ -5770,8 +5793,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                     return super.visit(id);
                 }
                 expr = stripAs(expr);
-                if (expr instanceof SqlIdentifier identifier) {
-                    expr = getScope().fullyQualify(identifier).identifier;
+                if (expr instanceof SqlIdentifier) {
+                    expr = getScope().fullyQualify((SqlIdentifier) expr).identifier;
                 }
                 return expr;
             }
@@ -5787,8 +5810,8 @@ public class SqlValidatorImpl implements SqlValidatorWithHints {
                 case GROUPING_SETS:
                 case ROLLUP:
                 case CUBE:
-                    if (root instanceof SqlBasicCall call) {
-                        List<SqlNode> operandList = call.getOperandList();
+                    if (root instanceof SqlBasicCall) {
+                        List<SqlNode> operandList = ((SqlBasicCall) root).getOperandList();
                         for (SqlNode node : operandList) {
                             if (node.equals(literal)) {
                                 isOrdinalLiteral = true;

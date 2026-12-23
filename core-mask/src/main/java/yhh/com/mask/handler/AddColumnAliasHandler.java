@@ -28,9 +28,9 @@ public class AddColumnAliasHandler implements Handler {
         Map<SqlNode, List<SqlNode>> nodeMap = context.getNodeMap();
         Map<SqlNode, ColumnDesc> detailedColumnMap = context.getDetailedColumnMap();
         for (SqlNode node : nodeMap.keySet()) {
-            if (node instanceof SqlBasicCall call && ((SqlBasicCall) node).getOperator() instanceof SqlAsOperator) {
+            if (node instanceof SqlBasicCall && ((SqlBasicCall) node).getOperator() instanceof SqlAsOperator) {
                 for (SqlNode sqlNode : nodeMap.get(node)) {
-                    detailedColumnMap.get(sqlNode).setAlias(call.operands[1].toString());
+                    detailedColumnMap.get(sqlNode).setAlias(((SqlBasicCall) node).operands[1].toString());
                 }
             } else if (node instanceof SqlIdentifier) {
                 detailedColumnMap.get(node).setAlias(QueryUtil.getColumnAlias(node));

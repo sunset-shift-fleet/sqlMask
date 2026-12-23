@@ -13,8 +13,8 @@ public class QueryUtil {
 
     //todo:获取别名的方法，简单判断，还需要再改
     public static String getColumnAlias(SqlNode node) {
-        if (node instanceof SqlBasicCall call) {
-            return call.operands[1].toString();
+        if (node instanceof SqlBasicCall) {
+            return ((SqlBasicCall) node).operands[1].toString();
         } else {
             String name = node.toString();
             if (name.split("\\.").length > 1)
