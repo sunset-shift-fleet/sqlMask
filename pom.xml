@@ -22,9 +22,9 @@
     </modules>
     <properties>
         <java.version>17</java.version>
-        <lombok.version>1.18.22</lombok.version>
-        <!-- Explicit pin: Spring Boot 2.7.18 manages janino 3.1.10; Calcite 1.16 default was 2.7.6 -->
-        <janino.version>3.1.10</janino.version>
+        <!-- Calcite 1.16 needs commons-compiler matching its janino 2.7.6; Boot 2.7 brings 3.1.x (NoSuchMethodError Location.<init>) -->
+        <janino.version>2.7.6</janino.version>
+        <lombok.version>1.18.30</lombok.version>
         <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
     </properties>
 
