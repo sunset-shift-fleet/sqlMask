@@ -22,7 +22,6 @@
     </modules>
     <properties>
         <java.version>17</java.version>
-        <janino.version>2.7.6</janino.version>
         <lombok.version>1.18.22</lombok.version>
         <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
     </properties>
