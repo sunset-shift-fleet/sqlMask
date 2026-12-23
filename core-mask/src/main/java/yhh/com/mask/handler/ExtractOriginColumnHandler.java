@@ -69,9 +69,9 @@ public class ExtractOriginColumnHandler implements Handler {
                     }
                 }
             }
-        } else if (node instanceof SqlBasicCall) {
+        } else if (node instanceof SqlBasicCall call) {
             //as
-            SqlOperator operator = ((SqlBasicCall) node).getOperator();
+            SqlOperator operator = call.getOperator();
             if (operator instanceof SqlAsOperator) {
                 getOriginColumn(((SqlBasicCall) node).operands[0], context, sqlNodeAndOriginColumnStringMap);
             } else {
@@ -84,16 +84,16 @@ public class ExtractOriginColumnHandler implements Handler {
             //原来是只从select list 中
             //后来又改成了 从node map中获取
             //这种 从 select list 中 不行select name,(select city dd from emps where name = 'ss') tname from emps
-        } else if (node instanceof SqlCase) {
+        } else if (node instanceof SqlCase case1) {
 //            List<SqlNode> whenList = ((SqlCase) node).getWhenOperands().getList();
 //            for (SqlNode node1 : whenList) {
 //                getOriginColumn(node1, context, sqlNodeAndOriginColumnStringMap);
 //            }
-            List<SqlNode> thenList = ((SqlCase) node).getThenOperands().getList();
+            List<SqlNode> thenList = case1.getThenOperands().getList();
             for (SqlNode node2 : thenList) {
                 getOriginColumn(node2, context, sqlNodeAndOriginColumnStringMap);
             }
-            SqlNode elseExpr = ((SqlCase) node).getElseOperand();
+            SqlNode elseExpr = case1.getElseOperand();
             getOriginColumn(elseExpr, context, sqlNodeAndOriginColumnStringMap);
         } else if (node instanceof SqlWindow) {
             log.error("sql window function to do");

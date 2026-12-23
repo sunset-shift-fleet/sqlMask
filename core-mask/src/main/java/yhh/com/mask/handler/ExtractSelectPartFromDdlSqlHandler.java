@@ -40,16 +40,16 @@ public class ExtractSelectPartFromDdlSqlHandler implements Handler {
         for (; ; ) {
             if (node instanceof SqlSelect || node instanceof SqlWith) {
                 return node;
-            } else if (node instanceof SqlOrderBy) {
-                node = ((SqlOrderBy) node).query;
-            } else if (node instanceof SqlCreateTable) {
-                List<SqlNode> nodes = ((SqlCreateTable) node).getOperandList();
+            } else if (node instanceof SqlOrderBy by) {
+                node = by.query;
+            } else if (node instanceof SqlCreateTable table) {
+                List<SqlNode> nodes = table.getOperandList();
                 node = nodes.get(nodes.size() - 1);
-            } else if (node instanceof SqlCreateView) {
-                List<SqlNode> nodes = ((SqlCreateView) node).getOperandList();
+            } else if (node instanceof SqlCreateView view) {
+                List<SqlNode> nodes = view.getOperandList();
                 node = nodes.get(nodes.size() - 1);
-            } else if (node instanceof SqlInsert) {
-                node = ((SqlInsert) node).getSource();
+            } else if (node instanceof SqlInsert insert) {
+                node = insert.getSource();
             } else {
                 throw new MaskException("other situation");
             }

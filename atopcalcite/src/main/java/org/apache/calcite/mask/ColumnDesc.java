@@ -59,9 +59,9 @@ public class ColumnDesc {
     private void getSqlSelect(SqlNode node, List<SqlNode> sqlNodes) {
         if (node instanceof SqlSelect) {
             sqlNodes.add(node);
-        } else if (node instanceof SqlBasicCall) {
-            getSqlSelect((((SqlBasicCall) node).operands[0]), sqlNodes);
-            getSqlSelect((((SqlBasicCall) node).operands[1]), sqlNodes);
+        } else if (node instanceof SqlBasicCall call) {
+            getSqlSelect((call.operands[0]), sqlNodes);
+            getSqlSelect((call.operands[1]), sqlNodes);
         }
     }
 }

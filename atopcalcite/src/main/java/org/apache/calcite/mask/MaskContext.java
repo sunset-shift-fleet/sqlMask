@@ -68,7 +68,7 @@ public class MaskContext {
         List<SqlNode> whenList = new ArrayList<>();
         for (SqlNode sqlNode : nodes) {
             if (sqlNode instanceof SqlCase ||
-                    (sqlNode instanceof SqlBasicCall && ((SqlBasicCall) sqlNode).getOperator() instanceof SqlAsOperator
+                    (sqlNode instanceof SqlBasicCall call && ((SqlBasicCall) sqlNode).getOperator() instanceof SqlAsOperator
                             && ((SqlBasicCall) sqlNode).operands[0] instanceof SqlCase)) {
                 removeSqlCaseWhenList(whenList, sqlNode);
             }
@@ -89,14 +89,14 @@ public class MaskContext {
     }
 
     public void removeSqlCaseWhenList(List<SqlNode> nodes, SqlNode node) {
-        if (node instanceof SqlCase) {
-            List<SqlNode> whenList = ((SqlCase) node).getWhenOperands().getList();
+        if (node instanceof SqlCase case1) {
+            List<SqlNode> whenList = case1.getWhenOperands().getList();
             for (SqlNode sn : whenList) {
                 removeSqlCaseWhenList(nodes, sn);
             }
-        } else if (node instanceof SqlBasicCall) {
-            if (((SqlBasicCall) node).getOperator() instanceof SqlAsOperator || ((SqlBasicCall) node).getOperator() instanceof SqlBinaryOperator) {
-                removeSqlCaseWhenList(nodes, ((SqlBasicCall) node).getOperands()[0]);
+        } else if (node instanceof SqlBasicCall call) {
+            if (call.getOperator() instanceof SqlAsOperator || ((SqlBasicCall) node).getOperator() instanceof SqlBinaryOperator) {
+                removeSqlCaseWhenList(nodes, call.getOperands()[0]);
             }
         } else if (node instanceof SqlIdentifier) {
             nodes.add(node);

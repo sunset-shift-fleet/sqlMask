@@ -39,13 +39,13 @@ public class RewriteSqlWithPolicyHandler implements Handler {
     //检查如果column在函数中，则不需要添加别名
     private void checkColumnInFunction(SqlNode node, Set<SqlParserPos> simpleColumnInFunctionCheck) {
 //        for (SqlNode node : context.getNodeMap().keySet()) {
-        if (node instanceof SqlBasicCall) {
-            if (((SqlBasicCall) node).getOperator() instanceof SqlFunction) {
+        if (node instanceof SqlBasicCall call) {
+            if (call.getOperator() instanceof SqlFunction) {
                 SqlParserPos pos = node.getParserPosition();
                 simpleColumnInFunctionCheck.add(pos);
             } else {
-                for (int i = 0; i < ((SqlBasicCall) node).operands.length; i++) {
-                    checkColumnInFunction(((SqlBasicCall) node).operands[i], simpleColumnInFunctionCheck);
+                for (int i = 0; i < call.operands.length; i++) {
+                    checkColumnInFunction(call.operands[i], simpleColumnInFunctionCheck);
                 }
             }
         }
