@@ -11,10 +11,15 @@
 
     <artifactId>core-mask</artifactId>
     <properties>
-        <java.version>1.8</java.version>
+        <java.version>17</java.version>
         <calcite.version>1.16.0</calcite.version>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <version>1.3.5</version>
+        </dependency>
         <dependency>
             <groupId>yhh.com</groupId>
             <artifactId>atopcalcite</artifactId>
@@ -68,6 +73,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.vintage</groupId>
+            <artifactId>junit-vintage-engine</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
